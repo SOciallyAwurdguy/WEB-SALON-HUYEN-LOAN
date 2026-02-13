@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Trình Chiếu Của Tôi</title>
+    <style>
+        /* Cấu hình cơ bản */
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; font-family: Arial, sans-serif; }
+
+        /* 1. Phần hiển thị Ảnh/Video Full màn hình */
+        #background-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;
+        }
+        .slide {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; /* Đảm bảo ảnh luôn tràn màn hình */
+            opacity: 0; transition: opacity 1.5s ease-in-out; /* Hiệu ứng mờ dần */
+        }
+        .slide.active { opacity: 1; }
+
+        /* 2. Đồng hồ (+7) */
+        #clock-widget {
+            position: fixed; top: 20px; right: 20px; z-index: 10;
+            background: rgba(0, 0, 0, 0.5); color: #fff;
+            padding: 15px 25px; border-radius: 10px;
+            text-align: center; backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        #time { font-size: 2.5em; font-weight: bold; }
+        #date { font-size: 1em; color: #ddd; margin-top: 5px; }
+
+        /* 3. Màn hình Chào (Để lách luật chặn nhạc) */
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 999;
+            background: rgba(0,0,0,0.8); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: white; cursor: pointer;
+        }
+        #overlay h1 { font-size: 2em; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+
+        /* Nút điều khiển nhạc nhỏ ở góc */
+        #music-control {
+            position: fixed; bottom: 20px; right: 20px; z-index: 10;
+            background: rgba(255,255,255,0.2); color: white; padding: 10px;
+            border-radius: 50%; cursor: pointer; width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay" onclick="startExperience()">
+        <h1>Chạm vào màn hình để bắt đầu</h1>
+        <p>♫ Đang tải nhạc và hình ảnh...</p>
+    </div>
+
+    <div id="background-container">
+        <img src="img1.jpg" class="slide active">
+        <img src="img2.jpg" class="slide">
+        </div>
+
+    <div id="clock-widget">
+        <div id="time">00:00:00</div>
+        <div id="date">Đang tải...</div>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="nhacnen.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="music-control" onclick="toggleMusic()">🔊</div>
+
+    <script>
+        // CẤU HÌNH THỜI GIAN CHUYỂN ẢNH (Millisecond: 3000 = 3 giây)
+        const slideInterval = 5000; 
+
+        // 1. Xử lý Slide ảnh
+        let slides = document.querySelectorAll('.slide');
+        let currentSlide = 0;
+
+        function nextSlide() {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+            
+            // Nếu slide tiếp theo là video, hãy play nó
+            if(slides[currentSlide].tagName === 'VIDEO') {
+                slides[currentSlide].play();
+            }
+        }
+        setInterval(nextSlide, slideInterval);
+
+        // 2. Xử lý Đồng hồ Việt Nam (+7)
+        function updateClock() {
+            const now = new Date();
+            const options = { timeZone: 'Asia/Ho_Chi_Minh', hour12: false };
+            
+            // Lấy giờ
+            const timeString = now.toLocaleTimeString('vi-VN', options);
+            // Lấy ngày
+            const dateString = now.toLocaleDateString('vi-VN', { ...options, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            document.getElementById('time').innerText = timeString;
+            document.getElementById('date').innerText = dateString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 3. Xử lý Nhạc & Bắt đầu
+        const audio = document.getElementById('bg-music');
+        const overlay = document.getElementById('overlay');
+        const musicBtn = document.getElementById('music-control');
+        let isPlaying = false;
+
+        function startExperience() {
+            // Ẩn màn hình chờ
+            overlay.style.opacity = '0';
+            setTimeout(() => { overlay.style.display = 'none'; }, 500);
+            
+            // Bật nhạc
+            audio.play().then(() => {
+                isPlaying = true;
+            }).catch(e => console.log("Trình duyệt chặn auto-play, cần tương tác mạnh hơn"));
+        }
+
+        function toggleMusic() {
+            if (isPlaying) {
+                audio.pause();
+                musicBtn.innerText = '🔇';
+            } else {
+                audio.play();
+                musicBtn.innerText = '🔊';
+            }
+            isPlaying = !isPlaying;
+        }
+    </script>
+</body>
+</html>
